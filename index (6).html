@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RITY OS — Plano 6 Meses</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0B0D14; font-family: system-ui,-apple-system,sans-serif; }
+  button { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+// localStorage helpers (substitui window.storage do Claude)
+const store = {
+  get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+};
+
+const pd = (s) => { const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const PLAN_START = pd("2026-06-13");
+const TOTAL = 183;
+const CIRC = 2 * Math.PI * 28;
+
+const PHASES = [
+  { n:1,name:"ESTABILIZAÇÃO",emoji:"🌱",c:"#4CAF82",start:"2026-06-13",end:"2026-07-13",period:"Jun 13 – Jul 13",goal:"Não brilhar. Não quebrar.",
+    details:[{label:"📚 Concurso",c:"#D4A843",items:["Simulado diagnóstico: onde estou hoje","Anki diário — meta 50 cards/dia","Cronograma TCE-RJ por semana"]},{label:"💪 Saúde",c:"#4CAF82",items:["Terapia quinzenal (já marcou!)","Psiquiatra: retorno da recaída","Corrida 3x/sem — Dom/Ter/Qui"]},{label:"💰 Finanças",c:"#4A9EDB",items:["Listar dívidas e gastos fixos","Definir orçamento mensal real","Planilha simples de controle"]},{label:"❤️ Família",c:"#E05252",items:["1 programa semanal com Kauê (escolha dele)","Conversa real com Luiza"]}]},
+  { n:2,name:"ACELERAÇÃO",emoji:"🚀",c:"#D4A843",start:"2026-07-13",end:"2026-08-13",period:"Jul 13 – Ago 13",goal:"Semana funcionando sem crise.",
+    details:[{label:"📚 Concurso",c:"#D4A843",items:["6h/dia (livres), 3h/dia (trabalho)","Matérias de maior peso no edital","2 simulados completos"]},{label:"💪 Saúde",c:"#4CAF82",items:["Corrida 3x/sem — Dom/Ter/Qui","Avalia resultado da caneta","Terapia quinzenal: continua"]},{label:"💰 Finanças",c:"#4A9EDB",items:["Envelope digital por categorias","Zero dívidas novas","Reserva: R$50/semana"]},{label:"❤️ Família",c:"#E05252",items:["Kauê: acompanha estudos do Naval","Programa mensal com Luiza"]}]},
+  { n:3,name:"CONSOLIDAÇÃO",emoji:"🧱",c:"#7C6FCD",start:"2026-08-13",end:"2026-09-13",period:"Ago 13 – Set 13",goal:"Não tem semana perdida.",
+    details:[{label:"📚 Concurso",c:"#D4A843",items:["Revisão total dos 2 primeiros meses","20 questões/dia mínimo","Identifica e ataca pontos fracos"]},{label:"💪 Saúde",c:"#4CAF82",items:["Meta: -2kg/mês acumulado","Sono: acorda 5h sem alarme","Avalia frequência de terapia"]},{label:"💰 Finanças",c:"#4A9EDB",items:["Analisa 6 semanas de controle","Quita dívida menor (bola de neve)","Reserva: R$500"]},{label:"❤️ Família",c:"#E05252",items:["Kauê: inscrição/preparação Naval","Luiza: conversa sobre futuro"]}]},
+  { n:4,name:"PRESSÃO POSITIVA",emoji:"📈",c:"#E8A838",start:"2026-09-13",end:"2026-10-13",period:"Set 13 – Out 13",goal:"Cada área subindo.",
+    details:[{label:"📚 Concurso",c:"#D4A843",items:["Simulados semanais (condições reais)","Revisão espaçada de tudo","Foco em redação/discursiva"]},{label:"💪 Saúde",c:"#4CAF82",items:["Corrida: mantém Dom/Ter/Qui","Avalia medicação com psiquiatra","Meta: -6 a -8kg acumulado"]},{label:"💰 Finanças",c:"#4A9EDB",items:["Reserva: R$1.000","Revisa contratos","Renegocia dívida maior"]},{label:"❤️ Família",c:"#E05252",items:["Kauê: preparação intensa Naval","Programa especial (Rio, praia, museu)"]}]},
+  { n:5,name:"SPRINT",emoji:"⚡",c:"#E05252",start:"2026-10-13",end:"2026-11-13",period:"Out 13 – Nov 13",goal:"Foco total. Prova se aproximando.",
+    details:[{label:"📚 Concurso",c:"#D4A843",items:["Modo pré-prova: só revisão e questões","3 simulados completos","Redes sociais reduzidas"]},{label:"💪 Saúde",c:"#4CAF82",items:["Mantém rotina (não muda o que funciona)","Sono: prioridade máxima","Terapia: foco em ansiedade de prova"]},{label:"💰 Finanças",c:"#4A9EDB",items:["Controle contínuo","NENHUMA compra grande este mês"]},{label:"❤️ Família",c:"#E05252",items:["Pede apoio de Kauê e Luiza","Delega tarefas domésticas"]}]},
+  { n:6,name:"COLHEITA",emoji:"🏆",c:"#D4A843",start:"2026-11-13",end:"2026-12-14",period:"Nov 13 – Dez 13",goal:"Você plantou muito. Agora colhe.",
+    details:[{label:"📚 Concurso",c:"#D4A843",items:["Prova — vai tranquila, preparada","Avalia resultados sem drama","Pesquisa próximo concurso se necessário"]},{label:"💪 Saúde",c:"#4CAF82",items:["Avalia 6 meses: peso, humor, sono","Celebra conquistas","Terapia: balanço semestral"]},{label:"💰 Finanças",c:"#4A9EDB",items:["Reserva: R$1.500+","Planejamento 2027"]},{label:"❤️ Família",c:"#E05252",items:["Kauê: resultado do Naval! 🎉","Programa de fim de ano em família"]}]},
+];
+
+const GOALS=[
+  {id:"g1",e:"🎓",t:"Aprovada ou classificada em concurso"},
+  {id:"g2",e:"⚖️",t:"Emagrecimento de 8–12kg"},
+  {id:"g3",e:"🔒",t:"6 meses sem Vinícius (definitivo)"},
+  {id:"g4",e:"⚓",t:"Kauê: preparado/inscrito no Naval"},
+  {id:"g5",e:"💰",t:"Reserva financeira: R$1.500+"},
+  {id:"g6",e:"🧠",t:"Terapia: 24 sessões completas"},
+  {id:"g7",e:"🎵",t:"Samba: 24 sextas felizes, sóbria"},
+  {id:"g8",e:"🌙",t:"Sono: acorda 5h consistentemente"},
+  {id:"g9",e:"💎",t:"Reconhecida por você mesma"},
+];
+
+const RULES=[
+  {n:1,t:"VINÍCIUS",d:"Bloqueado em tudo. Para sempre. Saudade? Relê a lista de 09h36 de 13/06.",c:"#E05252"},
+  {n:2,t:"ÁLCOOL",d:"Zero durante tratamento psiquiátrico. Samba = cerveja zero ou água com gás.",c:"#E8A838"},
+  {n:3,t:"MADRUGADA",d:"Nenhuma decisão emocional à noite. Qualquer impulso espera o sol nascer.",c:"#7C6FCD"},
+  {n:4,t:"KAUÊ",d:"1h de atenção real por dia — sem celular, sem distração. Ele está em fase crucial.",c:"#4CAF82"},
+  {n:5,t:"FINANÇAS",d:"Nenhuma compra impulsiva sem esperar 48 horas.",c:"#4A9EDB"},
+  {n:6,t:"TERAPIA",d:"Não cancela. Não adia. É inegociável. Ponto.",c:"#D4A843"},
+];
+
+const DIAS=["DOM","SEG","TER","QUA","QUI","SEX","SAB"];
+const DIAS_PT=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+const MON_PT=["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+const DEFAULT_WORK={2:true,4:true,5:true};
+
+const MIN_DAY_ITEMS=[
+  {id:"md1",t:"Tomou os remédios",c:"#4CAF82"},
+  {id:"md2",t:"30 min de Anki ou 10 questões",c:"#D4A843"},
+  {id:"md3",t:"1h com Kauê sem celular",c:"#E05252"},
+  {id:"md4",t:"Jantar dentro do protocolo",c:"#4CAF82"},
+  {id:"md5",t:"Deitou antes das 22h",c:"#7C6FCD"},
+];
+
+function makeTasks(date,workDays){
+  const d=date.getDay();
+  const isWork=!!workDays[d];
+  const isFri=d===5,isSun=d===0,isMon=d===1;
+  const W=[
+    {id:"vit",t:"Vitamina D + água + ativação leve",h:"05h10",c:"#4CAF82"},
+    {id:"b1",t:"Estudo Bloco 1 — matéria principal (2h)",h:"05h15",c:"#D4A843"},
+    {id:"med",t:"Café + Vortioxetina + Venvanse",h:"07h15",c:"#4CAF82"},
+    {id:"prep",t:"Prepara Kauê / Luiza / casa",h:"07h45",c:"#E05252"},
+    {id:"job",t:"💼 Trabalho 13h–17h",h:"13h00",c:"#6B6F84"},
+    {id:"b2",t:"Estudo Bloco 2 — Anki + questões (1h)",h:"17h30",c:"#D4A843"},
+    {id:"gym",t:"Exercício ou caminhada (30 min)",h:"18h30",c:"#4CAF82"},
+    {id:"jant",t:"Jantar leve (protocolo caneta)",h:"19h00",c:"#4CAF82"},
+    {id:"kaue",t:"❤️ Kauê + Luiza — 1h sem celular",h:"19h30",c:"#E05252"},
+    {id:"wind",t:"Higiene + desaceleração",h:"20h30",c:"#4CAF82"},
+    {id:"bed",t:"🌙 Cama — sem tela",h:"21h00",c:"#4CAF82"},
+  ];
+  const F=[
+    {id:"b1",t:"Estudo Bloco 1 — matéria densa (3h)",h:"06h15",c:"#D4A843"},
+    {id:"med",t:"Café + remédios",h:"09h15",c:"#4CAF82"},
+    {id:"b2",t:"Estudo Bloco 2 — questões + revisão (2h)",h:"09h45",c:"#D4A843"},
+    {id:"alm",t:"Almoço + descanso",h:"11h45",c:"#4CAF82"},
+    {id:"b3",t:"Estudo Bloco 3 — Anki + leitura leve (1h30)",h:"14h00",c:"#D4A843"},
+    {id:"gym",t:"Exercício (45 min)",h:"15h30",c:"#4CAF82"},
+    {id:"kaue",t:"❤️ Tempo de qualidade com Kauê / Luiza",h:"19h00",c:"#E05252"},
+    {id:"bed",t:"🌙 Cama",h:"21h00",c:"#4CAF82"},
+  ];
+  const extras=[];
+  if(isFri) extras.push({id:"samba",t:"🎵 SAMBA — sai 21h, ZERO álcool!",h:"21h00",c:"#7C6FCD"});
+  if(isSun) extras.push(
+    {id:"rev",t:"Revisão semanal geral — Anki (2h)",h:"",c:"#D4A843"},
+    {id:"plan",t:"Planejamento da semana (30 min)",h:"",c:"#D4A843"},
+    {id:"fin",t:"💰 Finanças: lançamento de gastos",h:"",c:"#4A9EDB"}
+  );
+  if(isMon) extras.push({id:"finR",t:"💰 Finanças: revisão de gastos (30 min)",h:"",c:"#4A9EDB"});
+  if(d===6) extras.push({id:"coz1",t:"🍳 Cozinha pesada — proteína + legumes + caldo (2h)",h:"16h30",c:"#E8A838"});
+  if(d===1) extras.push({id:"coz2",t:"🍳 Cozinha média — reabastece (45min)",h:"16h30",c:"#E8A838"});
+  if(d===3) extras.push({id:"coz3",t:"🍳 Cozinha express — corta fresco (20min)",h:"16h30",c:"#E8A838"});
+  if([0,2,4].includes(d)) extras.push({id:"run",t:"🏃 CORRIDA — Dom/Ter/Qui",h:"",c:"#4CAF82"});
+  return [...(isWork?W:F),...extras];
+}
+
+const C={bg:"#0B0D14",surf:"#141720",bord:"#1E2236",gold:"#D4A843",muted:"#6B6F84",text:"#F0EDE8",sec:"#8A8EA8"};
+
+const Chk=({done,color})=>(
+  <div style={{width:22,height:22,borderRadius:22,border:`2px solid ${done?(color||C.gold):"#2E3248"}`,
+    background:done?(color||C.gold):"transparent",display:"flex",alignItems:"center",
+    justifyContent:"center",flexShrink:0,transition:"all .15s"}}>
+    {done&&<span style={{fontSize:11,color:"#0B0D14",fontWeight:900}}>✓</span>}
+  </div>
+);
+
+const Ctr=({val,max,onInc,onDec,label,sub,color})=>(
+  <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",
+    padding:"12px 14px",borderBottom:`1px solid ${C.bord}`}}>
+    <div>
+      <div style={{fontSize:13,color:C.sec}}>{label}</div>
+      {sub&&<div style={{fontSize:11,color:C.muted}}>{sub}</div>}
+    </div>
+    <div style={{display:"flex",alignItems:"center",gap:8}}>
+      <button onClick={onDec} style={{width:30,height:30,borderRadius:30,background:"#1E2236",
+        border:"none",color:C.muted,fontSize:18,cursor:"pointer",
+        display:"flex",alignItems:"center",justifyContent:"center"}}>−</button>
+      <span style={{fontSize:20,fontWeight:800,minWidth:24,textAlign:"center",
+        color:val>=max?(color||"#4CAF82"):C.text}}>{val}</span>
+      <button onClick={onInc} style={{width:30,height:30,borderRadius:30,
+        background:val>=max?(color||"#4CAF82")+"20":"#1E2236",
+        border:`1px solid ${val>=max?(color||"#4CAF82")+"40":"#2E3248"}`,
+        color:val>=max?(color||"#4CAF82"):C.sec,fontSize:18,cursor:"pointer",
+        display:"flex",alignItems:"center",justifyContent:"center"}}>+</button>
+      <span style={{fontSize:11,color:C.muted}}>/{max}</span>
+    </div>
+  </div>
+);
+
+function App(){
+  const [tab,setTab]=useState("hoje");
+  const [tasks,setTasks]=useState({});
+  const [goals,setGoals]=useState({});
+  const [minDay,setMinDay]=useState({});
+  const [minWeek,setMinWeek]=useState({estudos:0,corridas:0,terapia:false,cozSab:false,cozSeg:false,cozQua:false,planob:false});
+  const [workDays,setWorkDays]=useState(DEFAULT_WORK);
+  const [open,setOpen]=useState(-1);
+  const [nivel,setNivel]=useState(1);
+  const [colCount,setColCount]=useState(0);
+  const [colToday,setColToday]=useState(false);
+
+  const now=new Date();
+  const dayKey=`${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  const weekKey=(()=>{const d=new Date(now);d.setDate(d.getDate()-d.getDay());return `w${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;})();
+  const monthKey=`${now.getFullYear()}-${now.getMonth()}`;
+  const elapsed=Math.max(0,Math.floor((now-PLAN_START)/86400000));
+  const dayNum=elapsed+1;
+  const pctPlan=Math.min(100,Math.round(elapsed/TOTAL*100));
+  const pIdx=PHASES.findIndex(p=>now>=pd(p.start)&&now<pd(p.end));
+  const curIdx=pIdx<0?PHASES.length-1:pIdx;
+  const phase=PHASES[curIdx];
+  const todayTasks=makeTasks(now,workDays);
+  const done=todayTasks.filter(t=>tasks[t.id]).length;
+  const dayPct=todayTasks.length?Math.round(done/todayTasks.length*100):0;
+  const gDone=GOALS.filter(g=>goals[g.id]).length;
+  const isWork=!!workDays[now.getDay()];
+  const dateStr=`${DIAS_PT[now.getDay()]}, ${now.getDate()} ${MON_PT[now.getMonth()]}`;
+  const filled=(dayPct/100)*CIRC;
+  const metaEstudos=nivel===1?10:5;
+  const metaCorridas=nivel===1?3:1;
+  const minDayDone=colToday?1:MIN_DAY_ITEMS.filter(i=>minDay[i.id]).length;
+  const minDayPct=colToday?20:Math.round(minDayDone/MIN_DAY_ITEMS.length*100);
+  const minDayFilled=(minDayPct/100)*CIRC;
+
+  useEffect(()=>{
+    try{const r=store.get(`t:${dayKey}`);if(r)setTasks(JSON.parse(r));}catch{}
+    try{const r=store.get("rity:g");if(r)setGoals(JSON.parse(r));}catch{}
+    try{const r=store.get(`md:${dayKey}`);if(r)setMinDay(JSON.parse(r));}catch{}
+    try{const r=store.get(`mw:${weekKey}`);if(r)setMinWeek(JSON.parse(r));}catch{}
+    try{const r=store.get("rity:wd");if(r)setWorkDays(JSON.parse(r));}catch{}
+    try{const r=store.get(`rity:nivel:${weekKey}`);if(r)setNivel(parseInt(r)||1);}catch{}
+    try{
+      const r=store.get(`rity:col:${monthKey}`);
+      if(r){const data=JSON.parse(r);setColCount(data.count||0);setColToday(data.todayKey===dayKey&&!!data.today);}
+    }catch{}
+  },[]);
+
+  const tick=(id)=>{const n={...tasks,[id]:!tasks[id]};setTasks(n);store.set(`t:${dayKey}`,JSON.stringify(n));};
+  const tickG=(id)=>{const n={...goals,[id]:!goals[id]};setGoals(n);store.set("rity:g",JSON.stringify(n));};
+  const tickMD=(id)=>{if(colToday)return;const n={...minDay,[id]:!minDay[id]};setMinDay(n);store.set(`md:${dayKey}`,JSON.stringify(n));};
+  const setMW=(next)=>{setMinWeek(next);store.set(`mw:${weekKey}`,JSON.stringify(next));};
+  const toggleWork=(d)=>{const n={...workDays,[d]:!workDays[d]};setWorkDays(n);store.set("rity:wd",JSON.stringify(n));};
+  const toggleNivel=(n)=>{setNivel(n);store.set(`rity:nivel:${weekKey}`,String(n));};
+  const toggleCartao=()=>{
+    if(!colToday&&colCount>=2)return;
+    const newToday=!colToday;
+    const newCount=newToday?Math.min(2,colCount+1):Math.max(0,colCount-1);
+    setColToday(newToday);setColCount(newCount);
+    store.set(`rity:col:${monthKey}`,JSON.stringify({count:newCount,today:newToday,todayKey:dayKey}));
+  };
+
+  const NAV=[
+    {id:"hoje",ic:"✓",lb:"HOJE"},
+    {id:"minimo",ic:"▽",lb:"MÍNIMO"},
+    {id:"fases",ic:"◈",lb:"FASES"},
+    {id:"metas",ic:"◎",lb:"METAS"},
+    {id:"regras",ic:"⊘",lb:"REGRAS"},
+  ];
+
+  return(
+    <div style={{minHeight:"100vh",background:C.bg,color:C.text,fontFamily:"system-ui,-apple-system,sans-serif",maxWidth:440,margin:"0 auto",paddingBottom:80}}>
+      <div style={{background:"#0F1119",borderBottom:`1px solid ${C.bord}`,padding:"16px 16px 12px"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+          <span style={{fontSize:11,fontWeight:900,letterSpacing:"0.22em",color:C.gold}}>RITY OS</span>
+          <span style={{fontSize:11,color:C.muted}}>{dateStr}</span>
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:6,flexWrap:"wrap"}}>
+          <div style={{display:"inline-flex",alignItems:"center",gap:6,background:phase.c+"14",border:`1px solid ${phase.c}30`,borderRadius:20,padding:"3px 10px 3px 6px"}}>
+            <span style={{fontSize:16}}>{phase.emoji}</span>
+            <span style={{fontSize:10,fontWeight:800,color:C.muted,letterSpacing:"0.1em"}}>MÊS {phase.n}</span>
+            <span style={{fontSize:12,fontWeight:800,color:phase.c}}>— {phase.name}</span>
+          </div>
+          <span style={{fontSize:10,color:C.muted,background:C.surf,borderRadius:4,padding:"2px 8px",fontWeight:700,border:`1px solid ${C.bord}`}}>{isWork?"TRABALHO":"LIVRE"}</span>
+          {nivel===2&&<span style={{fontSize:10,background:"#7C6FCD22",color:"#7C6FCD",borderRadius:4,padding:"2px 8px",fontWeight:800,border:"1px solid #7C6FCD40"}}>NÍVEL 2</span>}
+        </div>
+        <div style={{fontSize:12,color:C.sec,fontStyle:"italic",marginBottom:10}}>"{phase.goal}"</div>
+        <div style={{display:"flex",gap:4,marginBottom:7}}>
+          {PHASES.map((p,i)=>{const cur=i===curIdx,past=i<curIdx;return(
+            <div key={i} style={{flex:1,position:"relative"}}>
+              <div style={{height:5,borderRadius:3,background:cur?p.c:past?p.c+"50":"#1E2236"}}/>
+              {cur&&<div style={{position:"absolute",top:-3,left:"50%",transform:"translateX(-50%)",width:11,height:11,borderRadius:11,background:p.c,boxShadow:`0 0 10px ${p.c}`}}/>}
+            </div>
+          );})}
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",fontSize:10,color:C.muted}}>
+          <span>Dia {dayNum} de 183</span>
+          <span>{Math.max(0,TOTAL-elapsed)} dias restantes · {pctPlan}%</span>
+        </div>
+      </div>
+
+      <div style={{padding:14}}>
+        {tab==="hoje"&&<>
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,marginBottom:12,overflow:"hidden"}}>
+            <div style={{padding:"10px 14px",borderBottom:`1px solid ${C.bord}`,fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:C.muted}}>MEUS DIAS DE TRABALHO</div>
+            <div style={{display:"flex",gap:5,padding:"10px 14px"}}>
+              {DIAS.map((label,d)=>{const active=!!workDays[d];return(
+                <button key={d} onClick={()=>toggleWork(d)} style={{flex:1,padding:"7px 2px",borderRadius:8,border:`1px solid ${active?C.gold+"60":"#2E3248"}`,background:active?C.gold+"18":"transparent",cursor:"pointer",fontSize:10,fontWeight:800,color:active?C.gold:C.muted,transition:"all .15s"}}>{label}</button>
+              );})}
+            </div>
+          </div>
+          <div style={{display:"flex",alignItems:"center",gap:14,background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,padding:"14px 16px",marginBottom:12}}>
+            <svg width="68" height="68" viewBox="0 0 68 68">
+              <circle cx="34" cy="34" r="28" fill="none" stroke={C.bord} strokeWidth="5"/>
+              <circle cx="34" cy="34" r="28" fill="none" stroke={C.gold} strokeWidth="5" strokeDasharray={`${filled} ${CIRC-filled}`} strokeLinecap="round" transform="rotate(-90 34 34)" style={{transition:"stroke-dasharray .5s ease"}}/>
+              <text x="34" y="39" textAnchor="middle" fontSize="14" fontWeight="800" fill={C.text}>{dayPct}%</text>
+            </svg>
+            <div>
+              <div style={{fontSize:22,fontWeight:900,marginBottom:3}}>{done}<span style={{fontSize:13,color:C.muted,fontWeight:400}}>/{todayTasks.length} feitos</span></div>
+              <div style={{fontSize:12,color:dayPct===100?"#4CAF82":dayPct>=50?C.gold:C.sec}}>
+                {dayPct===100?"✅ Dia completo. Orgulhe-se.":dayPct>=75?"💪 Quase lá!":dayPct>=50?"Metade. Mantém o ritmo.":dayPct>0?"Bom começo. Continua.":"Primeiro bloco é o mais difícil."}
+              </div>
+            </div>
+          </div>
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,marginBottom:12,overflow:"hidden"}}>
+            <div style={{padding:"10px 16px",borderBottom:`1px solid ${C.bord}`,fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:C.muted}}>CHECKLIST — {isWork?"DIA DE TRABALHO":"DIA LIVRE"}</div>
+            {todayTasks.map((item,i)=>(
+              <div key={item.id} onClick={()=>tick(item.id)} style={{display:"flex",alignItems:"center",gap:12,padding:"11px 14px",borderBottom:i<todayTasks.length-1?`1px solid ${C.bord}`:"none",cursor:"pointer",background:tasks[item.id]?"#0D0F18":"transparent"}}>
+                <Chk done={!!tasks[item.id]}/>
+                <div style={{flex:1,borderLeft:`2px solid ${item.c}30`,paddingLeft:8}}>
+                  <div style={{fontSize:13,lineHeight:1.4,color:tasks[item.id]?"#353748":C.sec,textDecoration:tasks[item.id]?"line-through":"none"}}>{item.t}</div>
+                </div>
+                {item.h&&<div style={{fontSize:10,color:"#353748",fontWeight:700,flexShrink:0}}>{item.h}</div>}
+              </div>
+            ))}
+          </div>
+          <div style={{background:"#110E18",border:`1px solid #2A2040`,borderLeft:`3px solid ${C.gold}`,borderRadius:12,padding:"14px 16px"}}>
+            <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.1em",color:C.gold,marginBottom:8}}>ÂNCORA</div>
+            <div style={{fontSize:13,fontStyle:"italic",color:"#B8B5AE",lineHeight:1.8,marginBottom:6}}>
+              "Não posso me diminuir para caber.<br/>Se eu seguro ele, eu acabo caindo.<br/>
+              <strong style={{color:C.gold}}>Eu escolho ficar de pé.</strong>"
+            </div>
+            <div style={{fontSize:10,color:C.muted}}>— Ritchely, 13/06/2026 · 09h36</div>
+          </div>
+        </>}
+
+        {tab==="minimo"&&<>
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,marginBottom:12,overflow:"hidden"}}>
+            <div style={{padding:"12px 14px",borderBottom:`1px solid ${C.bord}`}}>
+              <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:C.muted,marginBottom:2}}>NÍVEL DA SEMANA</div>
+              <div style={{fontSize:11,color:"#4A4E66"}}>declare na segunda de manhã</div>
+            </div>
+            <div style={{display:"flex"}}>
+              {[{n:1,label:"NÍVEL 1",sub:"Semana normal",c:C.gold},{n:2,label:"NÍVEL 2",sub:"Semana adversa",c:"#7C6FCD"}].map(opt=>(
+                <button key={opt.n} onClick={()=>toggleNivel(opt.n)} style={{flex:1,padding:"12px 8px",background:nivel===opt.n?opt.c+"18":"transparent",border:"none",borderBottom:`2px solid ${nivel===opt.n?opt.c:"transparent"}`,cursor:"pointer",transition:"all .2s"}}>
+                  <div style={{fontSize:12,fontWeight:800,color:nivel===opt.n?opt.c:C.muted}}>{opt.label}</div>
+                  <div style={{fontSize:10,color:nivel===opt.n?opt.c+"99":C.muted}}>{opt.sub}</div>
+                </button>
+              ))}
+            </div>
+            {nivel===2&&<div style={{padding:"10px 14px",background:"#7C6FCD12",borderTop:`1px solid ${C.bord}`}}>
+              <div style={{fontSize:12,color:"#7C6FCD",lineHeight:1.5}}><strong>Metas reduzidas:</strong> 5 blocos · 1 corrida · sem pressão de cozinha</div>
+            </div>}
+          </div>
+
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,marginBottom:12,overflow:"hidden"}}>
+            <div style={{padding:"12px 14px",borderBottom:`1px solid ${C.bord}`}}>
+              <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:C.muted,marginBottom:2}}>CARTÃO DE PERMISSÃO</div>
+              <div style={{fontSize:11,color:"#4A4E66"}}>2 por mês · sem compensação · sem culpa</div>
+            </div>
+            {colToday&&<div style={{margin:"12px 14px 0",padding:"10px 12px",background:"#7C6FCD22",border:"1px solid #7C6FCD40",borderRadius:10}}>
+              <div style={{fontSize:12,fontWeight:800,color:"#7C6FCD"}}>🛡️ CARTÃO ATIVO HOJE</div>
+              <div style={{fontSize:11,color:"#7C6FCD99",marginTop:2}}>Hoje não conta. Só os remédios. Sem culpa.</div>
+            </div>}
+            <div style={{display:"flex",gap:10,padding:"12px 14px"}}>
+              {[0,1].map(i=>{const used=i<colCount;const isActiveCard=colToday&&i===colCount-1;return(
+                <button key={i} onClick={i===colCount||(colToday&&i===colCount-1)?toggleCartao:undefined}
+                  style={{flex:1,padding:"14px 8px",borderRadius:12,cursor:(i===colCount||isActiveCard)?"pointer":"default",background:used?"#7C6FCD20":"#1E2236",border:`1px solid ${used?"#7C6FCD50":"#2E3248"}`,display:"flex",flexDirection:"column",alignItems:"center",gap:6}}>
+                  <div style={{fontSize:24}}>{used?"🃏":"⬜"}</div>
+                  <div style={{fontSize:10,fontWeight:800,color:used?"#7C6FCD":C.muted}}>{used?(isActiveCard?"HOJE":"USADO"):"DISPONÍVEL"}</div>
+                </button>
+              );})}
+            </div>
+            {colCount<2&&!colToday&&<div style={{padding:"0 14px 12px"}}>
+              <button onClick={toggleCartao} style={{width:"100%",padding:"10px",borderRadius:10,background:"#7C6FCD18",border:"1px dashed #7C6FCD40",cursor:"pointer",fontSize:12,color:"#7C6FCD",fontWeight:700}}>Usar cartão hoje</button>
+            </div>}
+            {colToday&&<div style={{padding:"0 14px 12px"}}>
+              <button onClick={toggleCartao} style={{width:"100%",padding:"10px",borderRadius:10,background:"#1E2236",border:"1px dashed #2E3248",cursor:"pointer",fontSize:11,color:C.muted}}>Cancelar uso do cartão</button>
+            </div>}
+          </div>
+
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,marginBottom:12,overflow:"hidden"}}>
+            <div style={{padding:"12px 14px",borderBottom:`1px solid ${C.bord}`,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+              <div>
+                <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:C.muted}}>MÍNIMO DO DIA</div>
+                <div style={{fontSize:11,color:"#4A4E66"}}>{colToday?"cartão ativo — só o essencial":"reseta à meia-noite"}</div>
+              </div>
+              <svg width="46" height="46" viewBox="0 0 46 46">
+                <circle cx="23" cy="23" r="18" fill="none" stroke={C.bord} strokeWidth="4"/>
+                <circle cx="23" cy="23" r="18" fill="none" stroke={colToday?"#7C6FCD":minDayPct===100?"#4CAF82":C.gold} strokeWidth="4"
+                  strokeDasharray={`${minDayFilled} ${CIRC}`} strokeLinecap="round" transform="rotate(-90 23 23)" style={{transition:"stroke-dasharray .4s ease"}}/>
+                <text x="23" y="27" textAnchor="middle" fontSize="11" fontWeight="800" fill={colToday?"#7C6FCD":minDayPct===100?"#4CAF82":C.text}>{minDayDone}/{MIN_DAY_ITEMS.length}</text>
+              </svg>
+            </div>
+            {MIN_DAY_ITEMS.map((item,i)=>{const isRemed=i===0;const disabled=colToday&&!isRemed;return(
+              <div key={item.id} onClick={()=>!disabled&&tickMD(item.id)} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",borderBottom:i<MIN_DAY_ITEMS.length-1?`1px solid ${C.bord}`:"none",cursor:disabled?"default":"pointer",background:disabled?"#0B0D14":minDay[item.id]?"#0D0F18":"transparent",opacity:disabled?0.35:1}}>
+                <Chk done={!!minDay[item.id]} color={item.c}/>
+                <div style={{fontSize:13,flex:1,color:minDay[item.id]?"#353748":C.sec,textDecoration:minDay[item.id]?"line-through":"none"}}>{item.t}</div>
+              </div>
+            );})}
+          </div>
+
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,marginBottom:12,overflow:"hidden"}}>
+            <div style={{padding:"12px 14px",borderBottom:`1px solid ${C.bord}`}}>
+              <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:C.muted}}>MÍNIMO DA SEMANA</div>
+              <div style={{fontSize:11,color:"#4A4E66"}}>reseta todo domingo</div>
+            </div>
+            <Ctr label="Blocos de estudo completos" sub={nivel===2?"meta reduzida (Nível 2)":undefined} max={metaEstudos} val={minWeek.estudos} color="#D4A843"
+              onInc={()=>setMW({...minWeek,estudos:Math.min(20,minWeek.estudos+1)})} onDec={()=>setMW({...minWeek,estudos:Math.max(0,minWeek.estudos-1)})}/>
+            <Ctr label="Corridas — Dom / Ter / Qui" sub={nivel===2?"meta reduzida (Nível 2)":undefined} max={metaCorridas} val={minWeek.corridas} color="#4CAF82"
+              onInc={()=>setMW({...minWeek,corridas:Math.min(7,minWeek.corridas+1)})} onDec={()=>setMW({...minWeek,corridas:Math.max(0,minWeek.corridas-1)})}/>
+            <div onClick={()=>setMW({...minWeek,terapia:!minWeek.terapia})} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px",cursor:"pointer"}}>
+              <Chk done={!!minWeek.terapia} color="#7C6FCD"/>
+              <div>
+                <div style={{fontSize:13,color:minWeek.terapia?"#353748":C.sec,textDecoration:minWeek.terapia?"line-through":"none"}}>Terapia quinzenal realizada</div>
+                <div style={{fontSize:11,color:C.muted}}>marque na semana que tiver sessão</div>
+              </div>
+            </div>
+          </div>
+
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,marginBottom:12,overflow:"hidden"}}>
+            <div style={{padding:"12px 14px",borderBottom:`1px solid ${C.bord}`,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+              <div>
+                <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:"#E8A838"}}>🍳 COMIDA DA SEMANA</div>
+                <div style={{fontSize:11,color:"#4A4E66"}}>3 dias · reseta todo domingo</div>
+              </div>
+              <button onClick={()=>setMW({...minWeek,planob:!minWeek.planob})} style={{fontSize:10,fontWeight:800,padding:"4px 10px",borderRadius:20,cursor:"pointer",background:minWeek.planob?"#E8A83822":"#1E2236",border:`1px solid ${minWeek.planob?"#E8A83860":"#2E3248"}`,color:minWeek.planob?"#E8A838":C.muted}}>
+                {minWeek.planob?"PLANO B ATIVO":"PLANO B"}
+              </button>
+            </div>
+            {minWeek.planob&&<div style={{padding:"10px 14px",background:"#E8A83812",borderBottom:`1px solid ${C.bord}`}}>
+              <div style={{fontSize:12,color:"#E8A838",lineHeight:1.5}}><strong>Sáb caiu →</strong> Segunda assume cozinha pesada.</div>
+            </div>}
+            {[
+              {key:"cozSab",dia:"SÁBADO",desc:minWeek.planob?"Opcional — se conseguir, ótimo":"Cozinha pesada — proteína + legumes + caldo (~2h)"},
+              {key:"cozSeg",dia:"SEGUNDA",desc:minWeek.planob?"⚠️ Plano B — cozinha pesada aqui":"Cozinha média — reabastece (~45min, 16h30)"},
+              {key:"cozQua",dia:"QUARTA",desc:"Cozinha express — corta fresco (~20min, 16h30)"},
+            ].map((item,i)=>(
+              <div key={item.key} onClick={()=>setMW({...minWeek,[item.key]:!minWeek[item.key]})} style={{display:"flex",alignItems:"flex-start",gap:12,padding:"12px 14px",borderBottom:i<2?`1px solid ${C.bord}`:"none",cursor:"pointer",background:minWeek[item.key]?"#0D0F18":"transparent"}}>
+                <Chk done={!!minWeek[item.key]} color="#E8A838"/>
+                <div>
+                  <div style={{fontSize:11,fontWeight:800,color:"#E8A838",marginBottom:3}}>{item.dia}</div>
+                  <div style={{fontSize:12,color:minWeek[item.key]?"#353748":C.sec,textDecoration:minWeek[item.key]?"line-through":"none",lineHeight:1.4}}>{item.desc}</div>
+                </div>
+              </div>
+            ))}
+            <div style={{padding:"10px 14px",background:"#0D0F18",borderTop:`1px solid ${C.bord}`}}>
+              <div style={{fontSize:11,color:C.muted,lineHeight:1.6}}><strong style={{color:"#E8A838"}}>Ter/Qui/Sex:</strong> montagem, não cozinha. Menos de 10 min.</div>
+            </div>
+          </div>
+          <div style={{background:"#110E18",border:`1px solid #2A2040`,borderLeft:`3px solid ${C.gold}`,borderRadius:12,padding:"14px 16px"}}>
+            <div style={{fontSize:13,fontStyle:"italic",color:"#B8B5AE",lineHeight:1.7}}>"Você não precisa fazer tudo.<br/><strong style={{color:C.gold}}>Só precisa não parar.</strong>"</div>
+          </div>
+        </>}
+
+        {tab==="fases"&&<>
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,padding:"14px 16px",marginBottom:12}}>
+            <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:C.muted,marginBottom:10}}>JORNADA 6 MESES</div>
+            <div style={{display:"flex",gap:4,marginBottom:8}}>
+              {PHASES.map((p,i)=>{const cur=i===curIdx,past=i<curIdx;return(
+                <div key={i} style={{flex:1}}>
+                  <div style={{height:6,borderRadius:3,position:"relative",marginBottom:4,background:cur?p.c:past?p.c+"50":"#1E2236"}}>
+                    {cur&&<div style={{position:"absolute",top:-3,left:"50%",transform:"translateX(-50%)",width:12,height:12,borderRadius:12,background:p.c,boxShadow:`0 0 12px ${p.c}`}}/>}
+                  </div>
+                  <div style={{fontSize:9,textAlign:"center",fontWeight:700,color:cur?p.c:C.muted}}>M{p.n}</div>
+                </div>
+              );})}
+            </div>
+            <div style={{fontSize:11,color:C.muted,textAlign:"center"}}>{Math.max(0,TOTAL-elapsed)} dias restantes · {pctPlan}%</div>
+          </div>
+          {PHASES.map((p,i)=>{const cur=i===curIdx,past=i<curIdx;const isOpen=open===i||cur;return(
+            <div key={i} onClick={()=>setOpen(open===i&&!cur?-1:i)} style={{background:C.surf,borderRadius:14,marginBottom:8,overflow:"hidden",opacity:past?0.55:1,cursor:"pointer",border:`1px solid ${cur?p.c+"55":C.bord}`}}>
+              <div style={{display:"flex",alignItems:"center",gap:12,padding:"12px 14px"}}>
+                <div style={{width:40,height:40,borderRadius:40,background:cur?p.c+"20":"#1A1D2A",border:`1px solid ${cur?p.c+"40":C.bord}`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>{past?"✓":p.emoji}</div>
+                <div style={{flex:1}}>
+                  <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:2}}>
+                    <span style={{fontSize:10,color:C.muted,fontWeight:700}}>MÊS {p.n}</span>
+                    {cur&&<span style={{fontSize:9,borderRadius:4,padding:"1px 6px",fontWeight:800,background:p.c+"22",color:p.c}}>ATUAL</span>}
+                  </div>
+                  <div style={{fontSize:14,fontWeight:800,color:cur?p.c:C.text}}>{p.name}</div>
+                  <div style={{fontSize:11,color:C.muted}}>{p.period}</div>
+                </div>
+                <span style={{fontSize:12,color:"#2E3248"}}>{isOpen?"▲":"▼"}</span>
+              </div>
+              {isOpen&&<div style={{borderTop:`1px solid ${C.bord}`,padding:"10px 14px 14px"}}>
+                <div style={{fontSize:12,fontWeight:700,color:p.c,fontStyle:"italic",marginBottom:12}}>Meta: {p.goal}</div>
+                {p.details.map(sec=>(
+                  <div key={sec.label} style={{marginBottom:10}}>
+                    <div style={{fontSize:10,fontWeight:700,letterSpacing:"0.1em",color:C.muted,marginBottom:5}}>{sec.label}</div>
+                    {sec.items.map((it,j)=>(<div key={j} style={{fontSize:12,color:C.sec,lineHeight:1.5,paddingLeft:10,borderLeft:`2px solid ${sec.c}35`,marginBottom:3}}>• {it}</div>))}
+                  </div>
+                ))}
+              </div>}
+            </div>
+          );})}
+        </>}
+
+        {tab==="metas"&&<>
+          <div style={{background:"#110E18",border:`1px solid #2A2040`,borderRadius:14,padding:"14px 16px",marginBottom:12}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+              <div>
+                <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:C.gold}}>DEZEMBRO 2026</div>
+                <div style={{fontSize:13,color:C.sec}}>Indicadores de Sucesso</div>
+              </div>
+              <div style={{fontSize:32,fontWeight:900,color:C.gold,lineHeight:1}}>{gDone}<span style={{fontSize:14,color:C.muted,fontWeight:400}}>/{GOALS.length}</span></div>
+            </div>
+            <div style={{height:5,background:C.bord,borderRadius:4,marginBottom:5}}>
+              <div style={{height:"100%",borderRadius:4,background:C.gold,width:`${gDone/GOALS.length*100}%`,transition:"width .5s"}}/>
+            </div>
+            <div style={{fontSize:11,color:C.muted}}>Marque quando conquistar. Sem pressa.</div>
+          </div>
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:14,overflow:"hidden",marginBottom:12}}>
+            {GOALS.map((g,i)=>(
+              <div key={g.id} onClick={()=>tickG(g.id)} style={{display:"flex",alignItems:"center",gap:12,padding:"13px 14px",borderBottom:i<GOALS.length-1?`1px solid ${C.bord}`:"none",cursor:"pointer"}}>
+                <Chk done={!!goals[g.id]}/>
+                <span style={{fontSize:18,flexShrink:0}}>{g.e}</span>
+                <div style={{flex:1,fontSize:13,lineHeight:1.4,color:goals[g.id]?C.muted:"#C8C5BE",textDecoration:goals[g.id]?"line-through":"none"}}>{g.t}</div>
+              </div>
+            ))}
+          </div>
+          <div style={{background:C.surf,border:`1px solid ${C.bord}`,borderRadius:12,padding:"14px 16px"}}>
+            <div style={{fontSize:13,color:C.sec,lineHeight:1.8}}><strong style={{color:C.gold}}>Kauê vê você todos os dias.</strong><br/>Cada meta conquistada é um ciclo intergeracional encerrado.</div>
+          </div>
+        </>}
+
+        {tab==="regras"&&<>
+          <div style={{background:"#130A0A",border:`1px solid #3E1E1E`,borderRadius:14,padding:"12px 16px",marginBottom:12}}>
+            <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.12em",color:"#E05252",marginBottom:4}}>REGRAS DE PROTEÇÃO</div>
+            <div style={{fontSize:12,color:C.muted}}>Não negociáveis. Você as escreveu. São suas.</div>
+          </div>
+          {RULES.map(r=>(
+            <div key={r.n} style={{background:C.surf,border:`1px solid ${C.bord}`,borderLeft:`3px solid ${r.c}`,borderRadius:14,padding:"14px 16px",marginBottom:8}}>
+              <div style={{display:"flex",alignItems:"flex-start",gap:12}}>
+                <div style={{width:30,height:30,borderRadius:30,background:r.c+"18",border:`1px solid ${r.c}35`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,fontWeight:900,color:r.c,flexShrink:0}}>{r.n}</div>
+                <div>
+                  <div style={{fontSize:13,fontWeight:800,color:r.c,letterSpacing:"0.06em",marginBottom:4}}>{r.t}</div>
+                  <div style={{fontSize:12,color:C.sec,lineHeight:1.5}}>{r.d}</div>
+                </div>
+              </div>
+            </div>
+          ))}
+          <div style={{background:"#110E18",border:`1px solid #2A2040`,borderLeft:`3px solid ${C.gold}`,borderRadius:12,padding:"14px 16px",marginTop:4}}>
+            <div style={{fontSize:10,fontWeight:800,letterSpacing:"0.1em",color:C.gold,marginBottom:8}}>QUANDO FRAQUEJAR</div>
+            <div style={{fontSize:13,fontStyle:"italic",color:"#B8B5AE",lineHeight:1.8}}>
+              "Não foi o Vinícius que te lapidou no fogo.<br/>Foi você que se lapidou, usando o fogo que ele trouxe.<br/>
+              <strong style={{color:C.gold}}>Ouro não se faz sem calor. Você saiu ouro puro. 🔥💎</strong>"
+            </div>
+          </div>
+        </>}
+      </div>
+
+      <nav style={{position:"fixed",bottom:0,left:"50%",transform:"translateX(-50%)",width:"100%",maxWidth:440,background:"#0F1119",borderTop:`1px solid ${C.bord}`,display:"flex",zIndex:100}}>
+        {NAV.map(item=>(
+          <button key={item.id} onClick={()=>setTab(item.id)} style={{flex:1,padding:"10px 2px 8px",background:"none",border:"none",borderTop:`2px solid ${tab===item.id?C.gold:"transparent"}`,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:3,color:tab===item.id?C.gold:C.muted,transition:"all .15s"}}>
+            <span style={{fontSize:18}}>{item.ic}</span>
+            <span style={{fontSize:8,fontWeight:800,letterSpacing:"0.08em"}}>{item.lb}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
